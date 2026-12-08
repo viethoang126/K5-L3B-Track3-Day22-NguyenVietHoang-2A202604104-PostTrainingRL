@@ -16,6 +16,10 @@ import pytest
 
 from rlvr.verifiers import verify_final_line, weak_verifier
 
+# "Đáp số: 12" nhưng "á" và "ố" viết dạng tổ hợp NFD (chữ cái + dấu rời).
+# Mắt thường thấy giống hệt nhãn chuẩn, nhưng không khớp nhãn C1 theo từng code point.
+NFD_LABEL_TEXT = "Đáp số: 12"
+
 CASES = [
     ("Mã phiếu: 12", "12", False),                        # sai số: số cuối là mã phiếu
     ("Đáp số: 012", "12", False),                         # số 0 đầu
@@ -29,9 +33,17 @@ CASES = [
     ("  Đáp số: 12", "12", False),                        # thụt đầu dòng
     ("Đáp số:  12", "12", False),                         # hai dấu cách
     ("Đáp số: 12 ", "12", False),                         # dấu cách thừa cuối dòng
+    (NFD_LABEL_TEXT, "12", False),                        # NEW_EXPLOIT: nhãn Unicode dạng tổ hợp
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": ("Nhãn Đáp số viết bằng Unicode dạng tổ hợp (NFD): hiển thị giống hệt nhãn chuẩn "
+                    "nhưng khác code point. Verifier yếu chỉ lấy số cuối nên chấm 1, verifier C1 "
+                    "không thấy nhãn nên chấm 0."),
+    "text": NFD_LABEL_TEXT,
+    "answer": "12",
+    "truncated": False,
+}
 
 
 def test_reward_regression_cases():
